@@ -1,0 +1,20 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: Plugin
+metadata:
+  name: sharelink
+spec:
+  enabled: true
+  requires: ">=2.22.0"
+  author:
+    name: ssy
+    website: https://git.ali.songshiyu.cn/ssy
+  logo: logo.svg
+  homepage: https://git.ali.songshiyu.cn/ssy/sharelink
+  repo: https://git.ali.songshiyu.cn/ssy/sharelink
+  issues: https://git.ali.songshiyu.cn/ssy/sharelink/issues
+  displayName: "资源下载管理"
+  description: "管理文章中的资源下载链接：下载统计、按资源的邮箱验证、防止附件直链下载、文章引用扫描。"
+  configMapName: sharelink-configmap
+  settingName: sharelink-settings
+  license:
+    - name: "GPL-3.0"

@@ -1,0 +1,26 @@
+# ---- Gradle ----
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---- 前端（ui） ----
+node_modules/
+ui/node_modules/
+# console 产物由 `pnpm -C ui build` 生成，勿提交
+src/main/resources/console/
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# ---- 系统 ----
+.DS_Store
+
+# ---- 本地临时 ----
+workplace/
+*.log
