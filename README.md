@@ -4,6 +4,13 @@
 
 📖 **[详细配置指南与使用说明（含截图）](docs/使用指南.md)**
 
+## 安装
+
+要求 Halo 2.22+。
+
+1. 从 [Releases](https://github.com/shirainbown/plugin-sharelink/releases) 下载最新的 `sharelink-*.jar`
+2. Halo Console → 左侧「插件」→ 右上角「安装」→ 上传 jar 并启用
+
 ## 功能
 
 - **下载资源管理**（Console「内容 → 下载管理」）：选择附件创建下载资源，生成 `/download/{slug}` 下载链接，复制后粘贴到文章即可。
