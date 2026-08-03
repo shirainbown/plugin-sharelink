@@ -4,6 +4,8 @@
 
 📖 **[详细配置指南与使用说明（含截图）](docs/使用指南.md)**
 
+💬 **使用交流**：遇到问题或有功能建议，欢迎到博客文章 [《Halo 博客「资源下载管理」插件 · 配置指南与使用说明》](https://blog.songshiyu.cn/archives/halo-bo-ke-zi-yuan-xia-zai-guan-li-cha-jian-pei-zhi-zhi-nan-yu-shi-yong-shuo-ming) 下方留言评论，会及时回复。
+
 ## 安装
 
 要求 Halo 2.22+。
