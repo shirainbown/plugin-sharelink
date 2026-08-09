@@ -28,9 +28,9 @@ import run.halo.app.extension.Metadata;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.extension.index.query.QueryFactory;
 import io.github.shirainbown.sharelink.SharelinkSettingConfigGetter;
+import io.github.shirainbown.sharelink.common.OneTimeTokenManager;
 import io.github.shirainbown.sharelink.model.DownloadRecord;
 import io.github.shirainbown.sharelink.model.DownloadResource;
-import io.github.shirainbown.sharelink.util.IpUtils;
 
 /**
  * Public download routes, registered as {@link RouterFunction} beans which Halo collects
@@ -58,7 +58,7 @@ public class DownloadWebRouter {
 
     private final ReactiveExtensionClient client;
     private final SharelinkSettingConfigGetter settingConfigGetter;
-    private final DownloadTokenManager tokenManager;
+    private final OneTimeTokenManager tokenManager;
     private final FileStreamer fileStreamer;
 
     private final Cache<String, Instant> dedupeCache =
@@ -105,7 +105,8 @@ public class DownloadWebRouter {
         return settingConfigGetter.getBasicConfig()
             .flatMap(basic -> {
                 var payload = tokenManager.consume(token, basic.getTokenTtlSeconds());
-                if (payload == null || !slug.equals(payload.slug())) {
+                if (payload == null || !slug.equals(payload.slug())
+                    || !OneTimeTokenManager.SCOPE_DOWNLOAD.equals(payload.scope())) {
                     // Token missing, reused or expired: send the visitor back to the
                     // download page to obtain a fresh one.
                     return redirectToPage(slug);
@@ -130,7 +131,7 @@ public class DownloadWebRouter {
      * window (no record, no count, but the download still proceeds).
      */
     private Mono<Void> recordDownload(ServerRequest request, DownloadResource resource,
-                                      DownloadTokenManager.TokenPayload payload,
+                                      OneTimeTokenManager.TokenPayload payload,
                                       SharelinkSettingConfigGetter.BasicConfig basic) {
         var spec = resource.getSpec();
         if (!spec.isRequireEmailVerify()

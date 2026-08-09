@@ -38,3 +38,44 @@ spec:
           <p th:text="|验证码 ${expirationAtMinutes} 分钟内有效。若不是你本人操作，请忽略。|"></p>
         </div>
       </div>
+---
+apiVersion: notification.halo.run/v1alpha1
+kind: ReasonType
+metadata:
+  name: sharelink-link-verification
+spec:
+  displayName: "受保护链接邮箱验证"
+  description: "访客访问需要邮箱验证的受保护链接时，向其邮箱发送数字验证码。"
+  properties:
+    - name: username
+      type: string
+    - name: code
+      type: string
+    - name: expirationAtMinutes
+      type: string
+---
+apiVersion: notification.halo.run/v1alpha1
+kind: NotificationTemplate
+metadata:
+  name: template-sharelink-link-verification
+spec:
+  reasonSelector:
+    reasonType: sharelink-link-verification
+    language: default
+  template:
+    title: "链接访问验证码-[(${site.title})]"
+    rawBody: |
+      【[(${site.title})]】你的链接访问验证码是：[(${code})]，请在 [(${expirationAtMinutes})] 分钟内完成验证。若不是你本人操作，请忽略。
+    htmlBody: |
+      <div class="notification-content">
+        <div class="head">
+          <p class="honorific" th:text="|${username} 你好：|"></p>
+        </div>
+        <div class="body">
+          <p>你正在 [(${site.title})] 访问受保护链接，使用下面的验证码验证邮箱：</p>
+          <div class="verify-code" style="font-size:24px;line-height:24px;color:#333;">
+            <b th:text="${code}"></b>
+          </div>
+          <p th:text="|验证码 ${expirationAtMinutes} 分钟内有效。若不是你本人操作，请忽略。|"></p>
+        </div>
+      </div>

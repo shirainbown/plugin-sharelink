@@ -33,6 +33,40 @@ export interface DownloadResourceList {
   total: number;
 }
 
+export interface ProtectedLinkSpec {
+  slug: string;
+  displayName: string;
+  description?: string;
+  targetUrl?: string;
+  requireEmailVerify?: boolean;
+  enabled?: boolean;
+}
+
+export interface ProtectedLink {
+  apiVersion?: string;
+  kind?: string;
+  metadata: {
+    name: string;
+    creationTimestamp?: string;
+    [key: string]: unknown;
+  };
+  spec: ProtectedLinkSpec;
+  status?: {
+    visitCount?: number;
+    [key: string]: unknown;
+  };
+  stats?: {
+    visitorCount?: number;
+    referenceCount?: number;
+    [key: string]: unknown;
+  };
+}
+
+export interface ProtectedLinkList {
+  items: ProtectedLink[];
+  total: number;
+}
+
 export interface DownloadRecord {
   metadata: {
     name: string;
@@ -44,6 +78,33 @@ export interface DownloadRecord {
     ip?: string;
     userAgent?: string;
     downloadedAt?: string;
+  };
+}
+
+export interface LinkVisitRecord {
+  metadata: {
+    name: string;
+    [key: string]: unknown;
+  };
+  spec: {
+    linkSlug: string;
+    email?: string;
+    ip?: string;
+    userAgent?: string;
+    visitedAt?: string;
+  };
+}
+
+// 记录抽屉（下载/链接共用）所需的最小资源形状
+export interface RecordSubject {
+  metadata: {
+    name: string;
+    [key: string]: unknown;
+  };
+  spec: {
+    displayName?: string;
+    slug?: string;
+    [key: string]: unknown;
   };
 }
 

@@ -20,6 +20,14 @@ public interface EmailCodeManager {
                         SharelinkSettingConfigGetter.EmailVerifyConfig config);
 
     /**
+     * Sends a verification code with an explicit notification reason type, so download
+     * and protected-link verifications can use distinct email templates.
+     */
+    Mono<Void> sendCode(String email, String clientIp,
+                        SharelinkSettingConfigGetter.EmailVerifyConfig config,
+                        String reasonType);
+
+    /**
      * Verifies the code for the given email. Each invocation accumulates attempts and the
      * code is invalidated once the max attempts is exceeded or the verification succeeds.
      */

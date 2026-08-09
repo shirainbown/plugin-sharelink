@@ -1,7 +1,6 @@
 package io.github.shirainbown.sharelink.download;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -18,28 +17,21 @@ import run.halo.app.extension.GroupVersion;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.extension.index.query.QueryFactory;
-import io.github.shirainbown.sharelink.SharelinkSettingConfigGetter;
-import io.github.shirainbown.sharelink.emailcode.EmailCodeManager;
+import io.github.shirainbown.sharelink.common.OneTimeTokenManager;
 import io.github.shirainbown.sharelink.model.DownloadResource;
-import io.github.shirainbown.sharelink.util.EmailUtils;
-import io.github.shirainbown.sharelink.util.IpUtils;
-import io.github.shirainbown.sharelink.verify.VerifiedEmailService;
+import io.github.shirainbown.sharelink.verify.VerifiedTokenIssuer;
 
 /**
  * Public endpoint exchanging a (possibly verified) identity for a one-time download
  * token. Mounted under {@code /apis/api.sharelink.halo.run/v1alpha1} and opened to
  * anonymous visitors via the aggregate-to-anonymous role template.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DownloadTokenEndpoint implements CustomEndpoint {
 
     private final ReactiveExtensionClient client;
-    private final SharelinkSettingConfigGetter settingConfigGetter;
-    private final VerifiedEmailService verifiedEmailService;
-    private final EmailCodeManager emailCodeManager;
-    private final DownloadTokenManager tokenManager;
+    private final VerifiedTokenIssuer verifiedTokenIssuer;
 
     @Override
     public RouterFunction<ServerResponse> endpoint() {
@@ -70,54 +62,12 @@ public class DownloadTokenEndpoint implements CustomEndpoint {
         if (!spec.isEnabled()) {
             return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "该资源已停用"));
         }
-        var clientIp = IpUtils.clientIp(request.exchange().getRequest());
-        return settingConfigGetter.getBasicConfig()
-            .flatMap(basic -> {
-                if (!spec.isRequireEmailVerify()) {
-                    return respondWithToken(spec, null, clientIp, basic);
-                }
-                var email = EmailUtils.normalizeEmail(body.email());
-                if (email == null || !EmailUtils.isValidEmail(email)) {
-                    return Mono.error(new ServerWebInputException("邮箱格式不正确"));
-                }
-                return verifiedEmailService.isVerified(email)
-                    .onErrorResume(e -> {
-                        log.warn("查询邮箱验证状态失败，按未验证处理: {}", email, e);
-                        return Mono.just(false);
-                    })
-                    .flatMap(verified -> {
-                        if (verified) {
-                            return respondWithToken(spec, email, clientIp, basic);
-                        }
-                        var code = StringUtils.trimToNull(body.code());
-                        if (code == null) {
-                            return Mono.error(new ResponseStatusException(
-                                HttpStatus.FORBIDDEN, "请先完成邮箱验证"));
-                        }
-                        return settingConfigGetter.getEmailVerifyConfig()
-                            .flatMap(config -> emailCodeManager.verify(email, code, config)
-                                .flatMap(valid -> {
-                                    if (!valid) {
-                                        return Mono.error(new ResponseStatusException(
-                                            HttpStatus.FORBIDDEN, "验证码错误或已过期，请重新获取"));
-                                    }
-                                    return verifiedEmailService.recordVerified(email, clientIp)
-                                        .onErrorResume(e -> {
-                                            log.warn("登记已验证邮箱失败: {}", email, e);
-                                            return Mono.empty();
-                                        })
-                                        .then(respondWithToken(spec, email, clientIp, basic));
-                                }));
-                    });
-            });
-    }
-
-    private Mono<ServerResponse> respondWithToken(DownloadResource.Spec spec, String email,
-                                                  String clientIp,
-                                                  SharelinkSettingConfigGetter.BasicConfig basic) {
-        var token = tokenManager.issue(spec.getSlug(), email, clientIp);
-        var fileUrl = "/download/" + spec.getSlug() + "/file?token=" + token;
-        return ServerResponse.ok().bodyValue(new TokenResponse(token, fileUrl));
+        var slug = spec.getSlug();
+        return verifiedTokenIssuer.issue(OneTimeTokenManager.SCOPE_DOWNLOAD, slug,
+                spec.isRequireEmailVerify(), body.email(), body.code(),
+                request.exchange().getRequest())
+            .flatMap(token -> ServerResponse.ok().bodyValue(new TokenResponse(token,
+                "/download/" + slug + "/file?token=" + token)));
     }
 
     private Mono<DownloadResource> findBySlug(String slug) {

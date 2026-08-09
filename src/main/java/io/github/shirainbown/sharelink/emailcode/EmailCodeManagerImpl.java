@@ -62,10 +62,17 @@ public class EmailCodeManagerImpl implements EmailCodeManager {
     @Override
     public Mono<Void> sendCode(String email, String clientIp,
                                SharelinkSettingConfigGetter.EmailVerifyConfig config) {
+        return sendCode(email, clientIp, config, EmailCodeNotificationSender.REASON_TYPE);
+    }
+
+    @Override
+    public Mono<Void> sendCode(String email, String clientIp,
+                               SharelinkSettingConfigGetter.EmailVerifyConfig config,
+                               String reasonType) {
         return Mono.defer(() -> {
             checkRateLimits(email, clientIp, config);
             var code = generateCode();
-            return notificationSender.sendVerificationCode(email, email, code,
+            return notificationSender.sendVerificationCode(reasonType, email, email, code,
                     config.getCodeExpireMinutes())
                 .subscribeOn(Schedulers.boundedElastic())
                 // Record the code and rate limits only after the notification is emitted,

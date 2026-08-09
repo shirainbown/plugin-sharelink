@@ -8,19 +8,35 @@ export default definePlugin({
     {
       parentName: 'Root',
       route: {
-        path: '/download-manager',
-        name: 'DownloadManager',
-        component: () => import('@/views/DownloadManager.vue'),
+        path: '/resource-manager',
+        name: 'ResourceManager',
+        component: () => import('@/views/ResourceManager.vue'),
         meta: {
-          title: '下载管理',
+          title: '资源访问管理',
           permissions: ['plugin:sharelink:view'],
           menu: {
-            name: '下载管理',
+            name: '资源访问管理',
             group: 'content',
             icon: markRaw(IconArrowDownCircleLine),
             priority: 52,
           },
         },
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/download-manager',
+        name: 'DownloadManagerRedirect',
+        redirect: '/resource-manager',
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
+        path: '/link-manager',
+        name: 'LinkManagerRedirect',
+        redirect: '/resource-manager',
       },
     },
   ],

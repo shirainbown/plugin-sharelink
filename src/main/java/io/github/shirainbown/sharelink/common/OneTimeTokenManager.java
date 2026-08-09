@@ -1,4 +1,4 @@
-package io.github.shirainbown.sharelink.download;
+package io.github.shirainbown.sharelink.common;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -9,12 +9,16 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 /**
- * Issues and consumes one-time download tokens. A token is bound to a resource slug (and
- * the verified email / client ip for auditing) and becomes invalid as soon as it is
- * consumed or its TTL (settings {@code basic.tokenTtlSeconds}) elapses.
+ * Issues and consumes one-time access tokens shared by the download and protected-link
+ * flows. A token is bound to a scope (e.g. {@code "download"} / {@code "link"}). the
+ * resource slug, and the verified email / client ip for auditing. It becomes invalid as
+ * soon as it is consumed or its TTL (settings {@code basic.tokenTtlSeconds}) elapses.
  */
 @Component
-public class DownloadTokenManager {
+public class OneTimeTokenManager {
+
+    public static final String SCOPE_DOWNLOAD = "download";
+    public static final String SCOPE_LINK = "link";
 
     /**
      * Fallback eviction for never-consumed tokens; the effective expiration is checked
@@ -28,9 +32,9 @@ public class DownloadTokenManager {
             .maximumSize(10_000)
             .build();
 
-    public String issue(String slug, String email, String ip) {
+    public String issue(String scope, String slug, String email, String ip) {
         var token = UUID.randomUUID().toString();
-        cache.put(token, new TokenPayload(slug, email, ip, Instant.now()));
+        cache.put(token, new TokenPayload(scope, slug, email, ip, Instant.now()));
         return token;
     }
 
@@ -56,6 +60,7 @@ public class DownloadTokenManager {
         return payload;
     }
 
-    public record TokenPayload(String slug, String email, String ip, Instant issuedAt) {
+    public record TokenPayload(String scope, String slug, String email, String ip,
+                               Instant issuedAt) {
     }
 }

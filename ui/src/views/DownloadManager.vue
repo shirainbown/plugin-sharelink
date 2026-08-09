@@ -30,6 +30,10 @@ import {
 } from '@halo-dev/components';
 import { onMounted, ref } from 'vue';
 
+const props = defineProps<{
+  embedded?: boolean;
+}>();
+
 const resources = ref<DownloadResource[]>([]);
 const loading = ref(false);
 const references = ref<ReferencesMap>({});
@@ -206,7 +210,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <VPageHeader title="下载管理" />
+  <VPageHeader v-if="!embedded" title="下载管理" />
 
   <div class="download-manager-page m-4">
     <VCard>

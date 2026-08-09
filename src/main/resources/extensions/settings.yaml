@@ -10,8 +10,8 @@ spec:
         - $formkit: number
           name: tokenTtlSeconds
           key: tokenTtlSeconds
-          label: 下载令牌有效期（秒）
-          help: 访客在下载页获取下载令牌后，需在该时间内开始下载。
+          label: 访问令牌有效期（秒）
+          help: 访客在下载页或链接门禁页获取访问令牌后，需在该时间内完成下载/跳转。
           min: 10
           max: 600
           value: 60
@@ -19,8 +19,8 @@ spec:
         - $formkit: number
           name: dedupeWindowMinutes
           key: dedupeWindowMinutes
-          label: 免验证资源下载去重窗口（分钟）
-          help: 不需要邮箱验证的资源，同一 IP 在该时间窗口内重复下载只计 1 次。
+          label: 免验证资源访问去重窗口（分钟）
+          help: 不需要邮箱验证的资源/链接，同一 IP 在该时间窗口内重复下载或访问只计 1 次。
           min: 0
           max: 1440
           value: 10

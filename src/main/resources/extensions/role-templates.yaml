@@ -7,7 +7,7 @@ metadata:
     halo.run/hidden: "true"
     rbac.authorization.halo.run/aggregate-to-anonymous: "true"
   annotations:
-    rbac.authorization.halo.run/module: "资源下载管理"
+    rbac.authorization.halo.run/module: "资源访问管理"
     rbac.authorization.halo.run/display-name: "Sharelink Public APIs"
 rules:
   - apiGroups: [ "api.sharelink.halo.run" ]
@@ -19,6 +19,9 @@ rules:
   - apiGroups: [ "api.sharelink.halo.run" ]
     resources: [ "downloads/token" ]
     verbs: [ "create" ]
+  - apiGroups: [ "api.sharelink.halo.run" ]
+    resources: [ "links/token" ]
+    verbs: [ "create" ]
 ---
 apiVersion: v1alpha1
 kind: Role
@@ -27,15 +30,22 @@ metadata:
   labels:
     halo.run/role-template: "true"
   annotations:
-    rbac.authorization.halo.run/module: "资源下载管理"
-    rbac.authorization.halo.run/display-name: "下载资源查看"
+    rbac.authorization.halo.run/module: "资源访问管理"
+    rbac.authorization.halo.run/display-name: "资源访问查看"
     rbac.authorization.halo.run/ui-permissions: '["plugin:sharelink:view"]'
 rules:
   - apiGroups: [ "console.api.sharelink.halo.run" ]
     resources: [ "download-resources", "download-records", "references" ]
     verbs: [ "get", "list" ]
   - apiGroups: [ "console.api.sharelink.halo.run" ]
+    resources: [ "protected-links", "link-visit-records", "link-references" ]
+    verbs: [ "get", "list" ]
+  - apiGroups: [ "console.api.sharelink.halo.run" ]
     resources: [ "download-records/export" ]
+    resourceNames: [ "-" ]
+    verbs: [ "get" ]
+  - apiGroups: [ "console.api.sharelink.halo.run" ]
+    resources: [ "link-visit-records/export" ]
     resourceNames: [ "-" ]
     verbs: [ "get" ]
   # 引用扫描需要读取已发布文章及其快照内容
@@ -50,8 +60,8 @@ metadata:
   labels:
     halo.run/role-template: "true"
   annotations:
-    rbac.authorization.halo.run/module: "资源下载管理"
-    rbac.authorization.halo.run/display-name: "下载资源管理"
+    rbac.authorization.halo.run/module: "资源访问管理"
+    rbac.authorization.halo.run/display-name: "资源访问管理"
     rbac.authorization.halo.run/ui-permissions: '["plugin:sharelink:manage"]'
     rbac.authorization.halo.run/dependencies: '["role-template-sharelink-view"]'
 rules:
@@ -59,9 +69,19 @@ rules:
     resources: [ "download-resources" ]
     verbs: [ "create", "update", "delete" ]
   - apiGroups: [ "console.api.sharelink.halo.run" ]
+    resources: [ "protected-links" ]
+    verbs: [ "create", "update", "delete" ]
+  - apiGroups: [ "console.api.sharelink.halo.run" ]
     resources: [ "download-records" ]
     verbs: [ "delete" ]
   - apiGroups: [ "console.api.sharelink.halo.run" ]
+    resources: [ "link-visit-records" ]
+    verbs: [ "delete" ]
+  - apiGroups: [ "console.api.sharelink.halo.run" ]
     resources: [ "references/refresh" ]
+    resourceNames: [ "-" ]
+    verbs: [ "create" ]
+  - apiGroups: [ "console.api.sharelink.halo.run" ]
+    resources: [ "link-references/refresh" ]
     resourceNames: [ "-" ]
     verbs: [ "create" ]

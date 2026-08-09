@@ -21,17 +21,24 @@ import run.halo.app.notification.UserIdentity;
 @RequiredArgsConstructor
 public class EmailCodeNotificationSender {
     public static final String REASON_TYPE = "sharelink-download-verification";
+    public static final String LINK_REASON_TYPE = "sharelink-link-verification";
 
     private final NotificationReasonEmitter reasonEmitter;
     private final NotificationCenter notificationCenter;
 
     public Mono<Void> sendVerificationCode(String email, String displayName, String code,
                                            long expirationMinutes) {
+        return sendVerificationCode(REASON_TYPE, email, displayName, code, expirationMinutes);
+    }
+
+    public Mono<Void> sendVerificationCode(String reasonType, String email,
+                                           String displayName, String code,
+                                           long expirationMinutes) {
         var identity = UserIdentity.anonymousWithEmail(email);
         var interestReason = createInterestReason(identity);
         var subscribe = notificationCenter.subscribe(
             createSubscriber(identity), interestReason);
-        var emitReason = reasonEmitter.emit(REASON_TYPE, builder -> builder
+        var emitReason = reasonEmitter.emit(reasonType, builder -> builder
             .attribute("code", code)
             .attribute("expirationAtMinutes", String.valueOf(expirationMinutes))
             .attribute("username", displayName)

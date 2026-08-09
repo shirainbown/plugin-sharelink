@@ -1,10 +1,13 @@
 <script lang="ts" setup>
 import {
+  deleteLinkRecord,
   deleteRecord,
+  linkRecordsExportUrl,
+  listLinkRecords,
   listRecords,
   recordsExportUrl,
 } from '@/api';
-import type { DownloadRecord, DownloadResource } from '@/types';
+import type { RecordSubject } from '@/types';
 import {
   Dialog,
   IconDeleteBin,
@@ -18,18 +21,35 @@ import {
   VPagination,
   VSpace,
 } from '@halo-dev/components';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+
+// 下载/链接记录取出的公共字段（时间统一为 time）
+interface RecordItem {
+  metadata: {
+    name: string;
+    [key: string]: unknown;
+  };
+  spec: {
+    email?: string;
+    ip?: string;
+    userAgent?: string;
+    time?: string;
+  };
+}
 
 const props = defineProps<{
   visible: boolean;
-  resource: DownloadResource | null;
+  resource: RecordSubject | null;
+  kind?: 'download' | 'link';
 }>();
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
 }>();
 
-const records = ref<DownloadRecord[]>([]);
+const isLink = computed(() => props.kind === 'link');
+
+const records = ref<RecordItem[]>([]);
 const loading = ref(false);
 const page = ref(1);
 const size = ref(20);
@@ -68,15 +88,29 @@ async function fetchRecords() {
   }
   loading.value = true;
   try {
-    const data = await listRecords({
-      resourceSlug: props.resource.spec.slug,
+    const slug = props.resource.spec.slug ?? '';
+    const params = {
       page: page.value,
       size: size.value,
-    });
-    records.value = (data.items ?? []).filter(
-      (r) => !pendingDeletes.has(r.metadata.name)
-    );
-    total.value = data.total ?? 0;
+    };
+    const raw = isLink.value
+      ? await listLinkRecords({ ...params, linkSlug: slug })
+      : await listRecords({ ...params, resourceSlug: slug });
+    records.value = (raw.items ?? [])
+      .filter((r) => !pendingDeletes.has(r.metadata.name))
+      .map((r) => ({
+        metadata: { name: r.metadata.name },
+        spec: {
+          email: r.spec.email,
+          ip: r.spec.ip,
+          userAgent: r.spec.userAgent,
+          time:
+            'visitedAt' in r.spec
+              ? (r.spec as { visitedAt?: string }).visitedAt
+              : (r.spec as { downloadedAt?: string }).downloadedAt,
+        },
+      }));
+    total.value = raw.total ?? 0;
   } catch (e) {
     Toast.error(errorMessage(e));
   } finally {
@@ -86,19 +120,26 @@ async function fetchRecords() {
 
 function handleExport() {
   // 直接导航下载（console 端点接受 session cookie）
-  window.open(recordsExportUrl(props.resource?.spec.slug), '_blank');
+  const url = isLink.value
+    ? linkRecordsExportUrl(props.resource?.spec.slug)
+    : recordsExportUrl(props.resource?.spec.slug);
+  window.open(url, '_blank');
 }
 
-function handleDelete(record: DownloadRecord) {
+function handleDelete(record: RecordItem) {
   Dialog.warning({
-    title: '删除下载记录',
-    description: '确定要删除这条下载记录吗？删除后不可恢复。',
+    title: isLink.value ? '删除访问记录' : '删除下载记录',
+    description: '确定要删除这条记录吗？删除后不可恢复。',
     confirmType: 'danger',
     confirmText: '删除',
     cancelText: '取消',
     onConfirm: async () => {
       try {
-        await deleteRecord(record.metadata.name);
+        if (isLink.value) {
+          await deleteLinkRecord(record.metadata.name);
+        } else {
+          await deleteRecord(record.metadata.name);
+        }
         // 删除当前页最后一条时回退一页
         if (records.value.length === 1 && page.value > 1) {
           page.value -= 1;
@@ -131,7 +172,7 @@ watch(
 <template>
   <VModal
     :visible="visible"
-    :title="`下载记录${resource ? ` - ${resource.spec.displayName}` : ''}`"
+    :title="`${isLink ? '访问' : '下载'}记录${resource ? ` - ${resource.spec.displayName}` : ''}`"
     :width="960"
     mount-to-body
     @update:visible="emit('update:visible', $event)"
@@ -163,8 +204,8 @@ watch(
     <VLoading v-if="loading" />
     <VEmpty
       v-else-if="records.length === 0"
-      title="暂无下载记录"
-      message="该资源还没有产生下载"
+      :title="isLink ? '暂无访问记录' : '暂无下载记录'"
+      :message="isLink ? '该链接还没有产生访问' : '该资源还没有产生下载'"
     />
     <div v-else class="table-wrapper">
       <table class="records-table">
@@ -179,7 +220,7 @@ watch(
         </thead>
         <tbody>
           <tr v-for="record in records" :key="record.metadata.name">
-            <td>{{ formatTime(record.spec.downloadedAt) }}</td>
+            <td>{{ formatTime(record.spec.time) }}</td>
             <td>{{ record.spec.email || '匿名' }}</td>
             <td>{{ record.spec.ip || '-' }}</td>
             <td class="ua-cell" :title="record.spec.userAgent">

@@ -13,6 +13,7 @@ import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 import io.github.shirainbown.sharelink.SharelinkSettingConfigGetter;
 import io.github.shirainbown.sharelink.emailcode.EmailCodeManager;
+import io.github.shirainbown.sharelink.emailcode.EmailCodeNotificationSender;
 import io.github.shirainbown.sharelink.util.EmailUtils;
 import io.github.shirainbown.sharelink.util.IpUtils;
 
@@ -48,11 +49,24 @@ public class EmailVerifyEndpoint implements CustomEndpoint {
                         return Mono.error(new ServerWebInputException("邮箱格式不正确"));
                     }
                     var clientIp = IpUtils.clientIp(request.exchange().getRequest());
-                    return emailCodeManager.sendCode(email, clientIp, config)
+                    return emailCodeManager.sendCode(email, clientIp, config,
+                            resolveReasonType(body.purpose()))
                         .then(ServerResponse.ok().bodyValue(new SendCodeResponse(true,
                             config.getCodeExpireMinutes(),
                             config.getResendIntervalSeconds())));
                 }));
+    }
+
+    /**
+     * Maps the optional {@code purpose} field of the send request to a notification
+     * reason type. Unknown or blank purposes fall back to the download template so old
+     * clients keep working.
+     */
+    private static String resolveReasonType(String purpose) {
+        if ("link".equalsIgnoreCase(purpose)) {
+            return EmailCodeNotificationSender.LINK_REASON_TYPE;
+        }
+        return EmailCodeNotificationSender.REASON_TYPE;
     }
 
     private Mono<ServerResponse> checkVerified(ServerRequest request) {
@@ -79,7 +93,7 @@ public class EmailVerifyEndpoint implements CustomEndpoint {
         return GroupVersion.parseAPIVersion("api.sharelink.halo.run/v1alpha1");
     }
 
-    public record SendCodeRequest(String email) {
+    public record SendCodeRequest(String email, String purpose) {
     }
 
     public record SendCodeResponse(boolean sent, long expireMinutes, long resendAfterSeconds) {
