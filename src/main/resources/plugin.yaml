@@ -12,7 +12,7 @@ spec:
   homepage: https://github.com/shirainbown/plugin-sharelink
   repo: https://github.com/shirainbown/plugin-sharelink
   issues: https://github.com/shirainbown/plugin-sharelink/issues
-  displayName: "资源访问管理"
+  displayName: "资源下载管理"
   description: "管理文章中的资源下载链接与受保护超链接：下载/访问统计、按资源/链接的邮箱验证、防止附件直链下载、文章引用扫描。"
   version: "@version@"
   configMapName: sharelink-configmap
