@@ -35,10 +35,12 @@ import io.github.shirainbown.sharelink.model.DownloadResource;
  * Streams the attachment bytes of a download resource to the visitor.
  *
  * <p>For the local storage policy the file is read directly from disk
- * ({work-dir}/attachments/{local-relative-path}); for other policies the file is fetched
- * through a loopback HTTP request to its permalink (carrying the internal secret header
- * so {@code UploadProtectFilter} lets it pass). The body is forwarded as a
- * {@link DataBuffer} stream without buffering the whole file in memory.
+ * ({work-dir}/attachments/{local-relative-path}); for external-link attachments (the
+ * permalink is an absolute http(s) URL) the visitor is redirected (302) to the external
+ * URL after the token has been consumed and the download recorded; for other policies
+ * the file is fetched through a loopback HTTP request to its permalink (carrying the
+ * internal secret header so {@code UploadProtectFilter} lets it pass). The body is
+ * forwarded as a {@link DataBuffer} stream without buffering the whole file in memory.
  */
 @Slf4j
 @Component
@@ -155,6 +157,19 @@ public class FileStreamer {
             ? null : attachment.getStatus().getPermalink();
         if (StringUtils.isBlank(permalink)) {
             return errorPage(HttpStatus.NOT_FOUND, "附件暂不可用");
+        }
+        // External-link attachment: the permalink is already an absolute URL. Hand the
+        // download to the browser instead of proxy-fetching it server-side (the proxy
+        // breaks on expired links, anti-hotlink 403s and un-followed 301/302s).
+        if (StringUtils.startsWithAny(permalink, "http://", "https://")) {
+            try {
+                return ServerResponse.status(HttpStatus.FOUND)
+                    .location(URI.create(permalink))
+                    .cacheControl(CacheControl.noStore())
+                    .build();
+            } catch (IllegalArgumentException e) {
+                log.warn("外链附件地址非法，回退为代理抓取: {}", permalink, e);
+            }
         }
         final URI fileUri;
         try {
